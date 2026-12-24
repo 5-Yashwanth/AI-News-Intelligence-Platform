@@ -19,23 +19,18 @@ public class NewsApiService {
     private final RestClient restClient = RestClient.create();
 
     public NewsApiResponse fetchNews() {
+        if (apiKey == null || apiKey.isBlank()) {
+            throw new IllegalStateException("NEWS_API_KEY is not configured");
+        }
+
+        String uri = apiUrl.contains("gnews.io")
+                ? apiUrl + "?category=technology&lang=en&country=us&max=10&apikey=" + apiKey
+                : apiUrl + "?country=us&category=technology&pageSize=10&apiKey=" + apiKey;
 
         return restClient
             .get()
-            .uri(apiUrl +
-                    "?country=us" +
-                    "&category=technology" +
-                    "&pageSize=10" +
-                    "&apiKey=" + apiKey)
+            .uri(uri)
             .retrieve()
             .body(NewsApiResponse.class);
-
-    }
-    public void printConfiguration() {
-
-        System.out.println("API KEY : " + apiKey);
-
-        System.out.println("URL : " + apiUrl);
-
     }
 }

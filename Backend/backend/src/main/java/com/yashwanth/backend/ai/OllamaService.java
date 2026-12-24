@@ -1,10 +1,14 @@
 package com.yashwanth.backend.ai;
 
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.*;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpEntity;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestTemplate;
 
+import java.util.List;
 import java.util.Map;
 
 @Service
@@ -13,15 +17,102 @@ public class OllamaService {
 
     private final RestTemplate restTemplate;
 
+    @Value("${ai.provider:gemini}")
+    private String aiProvider;
 
-    // ==========================================
-    // Combined AI Analysis
-    // ==========================================
+    @Value("${gemini.api.key:}")
+    private String geminiApiKey;
+
+    @Value("${gemini.model:gemini-2.0-flash}")
+    private String geminiModel;
+
+    @Value("${ollama.url:http://localhost:11434/api/generate}")
+    private String ollamaUrl;
+
+    @Value("${ollama.model:llama3.2:3b}")
+    private String ollamaModel;
+
+    private String generate(String prompt) {
+        if ("ollama".equalsIgnoreCase(aiProvider)) {
+            return callOllama(prompt);
+        }
+        if ("gemini".equalsIgnoreCase(aiProvider)) {
+            return callGemini(prompt);
+        }
+        throw new IllegalStateException("AI provider is disabled (ai.provider=" + aiProvider + ")");
+    }
+
+    @SuppressWarnings("unchecked")
+    private String callGemini(String prompt) {
+        if (geminiApiKey == null || geminiApiKey.isBlank()) {
+            throw new IllegalStateException("GEMINI_API_KEY is not configured");
+        }
+
+        String url = "https://generativelanguage.googleapis.com/v1beta/models/"
+                + geminiModel + ":generateContent?key=" + geminiApiKey;
+
+        Map<String, Object> request = Map.of(
+                "contents", List.of(
+                        Map.of("parts", List.of(Map.of("text", prompt)))
+                )
+        );
+
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.APPLICATION_JSON);
+
+        Map<String, Object> response = restTemplate.postForObject(
+                url,
+                new HttpEntity<>(request, headers),
+                Map.class
+        );
+
+        if (response == null) {
+            throw new RuntimeException("Empty response from Gemini API");
+        }
+
+        List<Map<String, Object>> candidates = (List<Map<String, Object>>) response.get("candidates");
+        if (candidates == null || candidates.isEmpty()) {
+            throw new RuntimeException("No candidates returned from Gemini API");
+        }
+
+        Map<String, Object> content = (Map<String, Object>) candidates.get(0).get("content");
+        if (content == null) {
+            throw new RuntimeException("No content returned from Gemini API");
+        }
+
+        List<Map<String, Object>> parts = (List<Map<String, Object>>) content.get("parts");
+        if (parts == null || parts.isEmpty() || parts.get(0).get("text") == null) {
+            throw new RuntimeException("No text returned from Gemini API");
+        }
+
+        return parts.get(0).get("text").toString();
+    }
+
+    @SuppressWarnings("rawtypes")
+    private String callOllama(String prompt) {
+        Map<String, Object> request = Map.of(
+                "model", ollamaModel,
+                "prompt", prompt,
+                "stream", false
+        );
+
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.APPLICATION_JSON);
+
+        Map response = restTemplate.postForObject(
+                ollamaUrl,
+                new HttpEntity<>(request, headers),
+                Map.class
+        );
+
+        if (response == null || response.get("response") == null) {
+            throw new RuntimeException("Empty response from Ollama");
+        }
+
+        return response.get("response").toString();
+    }
 
     public String analyzeArticle(String text) {
-
-        String url = "http://localhost:11434/api/generate";
-
         String prompt = """
                 Analyze the following news article.
 
@@ -53,79 +144,15 @@ public class OllamaService {
                 News Article:
                 """ + text;
 
-        Map<String, Object> request = Map.of(
-                "model", "llama3.2:3b",
-                "prompt", prompt,
-                "stream", false
-        );
-
-        HttpHeaders headers = new HttpHeaders();
-        headers.setContentType(MediaType.APPLICATION_JSON);
-
-        HttpEntity<Map<String, Object>> entity =
-                new HttpEntity<>(request, headers);
-
-        Map response = restTemplate.postForObject(
-                url,
-                entity,
-                Map.class
-        );
-
-        if (response == null || response.get("response") == null) {
-            throw new RuntimeException("Empty response from Ollama");
-        }
-
-        return response.get("response").toString();
+        return generate(prompt);
     }
-
-
-    // ==========================================
-    // Existing Summary Method
-    // ==========================================
 
     public String summarize(String article) {
-
-        String url = "http://localhost:11434/api/generate";
-
-        Map<String, Object> request = Map.of(
-                "model", "llama3.2:3b",
-                "prompt",
-                "Summarize this news article in 3 simple sentences:\n\n" + article,
-                "stream", false
-        );
-
-        HttpHeaders headers = new HttpHeaders();
-        headers.setContentType(MediaType.APPLICATION_JSON);
-
-        HttpEntity<Map<String, Object>> entity =
-                new HttpEntity<>(request, headers);
-
-        Map response = restTemplate.postForObject(
-                url,
-                entity,
-                Map.class
-        );
-
-        if (response == null || response.get("response") == null) {
-            throw new RuntimeException("Empty response from Ollama");
-        }
-
-        return response.get("response").toString();
+        return generate("Summarize this news article in 3 simple sentences:\n\n" + article);
     }
 
-
-    // ==========================================
-    // Existing Sentiment Method
-    // ==========================================
-
     public String analyzeSentiment(String text) {
-
-        String url = "http://localhost:11434/api/generate";
-
-        Map<String, Object> request = Map.of(
-                "model", "llama3.2:3b",
-                "prompt",
-                """
+        String prompt = """
                 Analyze the sentiment of this news.
 
                 Return ONLY one word:
@@ -134,42 +161,12 @@ public class OllamaService {
                 Negative
 
                 News:
-                """ + text,
-                "stream", false
-        );
-
-        HttpHeaders headers = new HttpHeaders();
-        headers.setContentType(MediaType.APPLICATION_JSON);
-
-        HttpEntity<Map<String, Object>> entity =
-                new HttpEntity<>(request, headers);
-
-        Map response = restTemplate.postForObject(
-                url,
-                entity,
-                Map.class
-        );
-
-        if (response == null || response.get("response") == null) {
-            throw new RuntimeException("Empty response from Ollama");
-        }
-
-        return response.get("response").toString();
+                """ + text;
+        return generate(prompt);
     }
 
-
-    // ==========================================
-    // Existing Keywords Method
-    // ==========================================
-
     public String extractKeywords(String text) {
-
-        String url = "http://localhost:11434/api/generate";
-
-        Map<String, Object> request = Map.of(
-                "model", "llama3.2:3b",
-                "prompt",
-                """
+        String prompt = """
                 Extract exactly 5 important keywords from this news article.
 
                 IMPORTANT:
@@ -183,23 +180,7 @@ public class OllamaService {
                 AI,Technology,Microsoft,Xbox,Gaming
 
                 News:
-                """ + text,
-                "stream", false
-        );
-
-        HttpHeaders headers = new HttpHeaders();
-        headers.setContentType(MediaType.APPLICATION_JSON);
-
-        HttpEntity<Map<String, Object>> entity =
-                new HttpEntity<>(request, headers);
-
-        Map response =
-                restTemplate.postForObject(url, entity, Map.class);
-
-        if (response == null || response.get("response") == null) {
-            throw new RuntimeException("Empty response from Ollama");
-        }
-
-        return response.get("response").toString();
+                """ + text;
+        return generate(prompt);
     }
 }

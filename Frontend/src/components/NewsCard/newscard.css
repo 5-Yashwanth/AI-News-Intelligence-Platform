@@ -288,3 +288,47 @@
     font-weight:600;
 
 }
+.feedback-buttons {
+    display: flex;
+    gap: 10px;
+    margin-top: 15px;
+}
+
+.feedback-btn {
+    flex: 1;
+    padding: 9px 10px;
+    border: 1px solid #d1d5db;
+    border-radius: 8px;
+    background: white;
+    color: #374151;
+    font-weight: 600;
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+.feedback-btn:hover {
+    background: #f3f4f6;
+}
+
+.feedback-btn.active-like {
+    background: #dcfce7;
+    color: #15803d;
+    border-color: #86efac;
+}
+
+.feedback-btn.active-dislike {
+    background: #fee2e2;
+    color: #b91c1c;
+    border-color: #fca5a5;
+}
+.recommendation-reason {
+    margin-top: 10px;
+    margin-bottom: 12px;
+    padding: 10px 12px;
+    background: #eff6ff;
+    border-left: 4px solid #2563eb;
+    border-radius: 6px;
+    color: #1e40af;
+    font-size: 13px;
+    line-height: 1.5;
+}

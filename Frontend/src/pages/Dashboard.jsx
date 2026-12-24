@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 
 import NewsService from "../services/NewsService";
+import BookmarkService from "../services/BookmarkService";
 
 import Sidebar from "../components/Sidebar/Sidebar";
 import Navbar from "../components/Navbar/Navbar";
@@ -21,12 +22,22 @@ function Dashboard() {
 
     const [loading, setLoading] = useState(true);
 
+    const [error, setError] = useState("");
+
+
+    // ==========================================
+    // Bookmarked Articles
+    // ==========================================
+
+    const [bookmarkedIds, setBookmarkedIds] = useState([]);
+
 
     // ==========================================
     // Category Filter
     // ==========================================
 
-    const [selectedCategory, setSelectedCategory] = useState("All");
+    const [selectedCategory, setSelectedCategory] =
+        useState("All");
 
 
     // ==========================================
@@ -37,12 +48,13 @@ function Dashboard() {
 
 
     // ==========================================
-    // Load Personalized News
+    // Load News + Bookmarks
     // ==========================================
 
     useEffect(() => {
 
         fetchNews();
+        fetchBookmarks();
 
     }, []);
 
@@ -54,6 +66,9 @@ function Dashboard() {
     const fetchNews = async () => {
 
         try {
+
+            setLoading(true);
+            setError("");
 
             const response =
                 await NewsService.getRecommendedNews();
@@ -72,6 +87,10 @@ function Dashboard() {
                 error
             );
 
+            setError(
+                "Failed to load personalized news."
+            );
+
         } finally {
 
             setLoading(false);
@@ -81,12 +100,169 @@ function Dashboard() {
 
 
     // ==========================================
+    // Refresh Recommendations
+    // ==========================================
+
+    const refreshNews = async () => {
+
+        await fetchNews();
+
+    };
+
+
+    // ==========================================
+    // Fetch User Bookmarks
+    // ==========================================
+
+    const fetchBookmarks = async () => {
+
+        try {
+
+            const response =
+                await BookmarkService.getBookmarks();
+
+            console.log(
+                "User Bookmarks:",
+                response.data
+            );
+
+            const ids = response.data.map(
+                bookmark => bookmark.id
+            );
+
+            setBookmarkedIds(ids);
+
+        } catch (error) {
+
+            console.error(
+                "Failed to fetch bookmarks:",
+                error
+            );
+
+        }
+    };
+
+
+    // ==========================================
+    // Handle Bookmark Changes
+    // ==========================================
+
+    const handleBookmarkChange = (
+        newsId,
+        bookmarked
+    ) => {
+
+        if (bookmarked) {
+
+            setBookmarkedIds(previousIds => {
+
+                if (previousIds.includes(newsId)) {
+                    return previousIds;
+                }
+
+                return [
+                    ...previousIds,
+                    newsId
+                ];
+
+            });
+
+        } else {
+
+            setBookmarkedIds(previousIds =>
+                previousIds.filter(
+                    id => id !== newsId
+                )
+            );
+
+        }
+
+    };
+
+
+    // ==========================================
     // Loading
     // ==========================================
 
     if (loading) {
 
-        return <h2>Loading News...</h2>;
+        return (
+
+            <div
+                style={{
+                    textAlign: "center",
+                    padding: "100px 20px"
+                }}
+            >
+
+                <h2>
+                    🧠 Loading Personalized News...
+                </h2>
+
+                <p
+                    style={{
+                        color: "#6b7280",
+                        marginTop: "10px"
+                    }}
+                >
+                    Finding articles based on your
+                    interests and reading activity.
+                </p>
+
+            </div>
+
+        );
+
+    }
+
+
+    // ==========================================
+    // Error
+    // ==========================================
+
+    if (error) {
+
+        return (
+
+            <div
+                style={{
+                    textAlign: "center",
+                    padding: "100px 20px"
+                }}
+            >
+
+                <h2>
+                    ⚠️ {error}
+                </h2>
+
+                <p
+                    style={{
+                        color: "#6b7280",
+                        marginTop: "10px"
+                    }}
+                >
+                    Please try again.
+                </p>
+
+                <button
+                    onClick={fetchNews}
+                    style={{
+                        marginTop: "20px",
+                        padding: "10px 20px",
+                        border: "none",
+                        borderRadius: "8px",
+                        background: "#2563eb",
+                        color: "white",
+                        cursor: "pointer",
+                        fontSize: "14px"
+                    }}
+                >
+                    🔄 Try Again
+                </button>
+
+            </div>
+
+        );
 
     }
 
@@ -98,7 +274,7 @@ function Dashboard() {
     const filteredArticles = articles
 
         // ======================================
-        // Category Bar Filter
+        // Category Filter
         // ======================================
 
         .filter(article => {
@@ -123,15 +299,17 @@ function Dashboard() {
         // Search Filter
         // ======================================
 
-        .filter(article =>
+        .filter(article => {
 
-            article.title
-                ?.toLowerCase()
-                .includes(
-                    searchTerm.toLowerCase()
-                )
+            const title =
+                article.title?.toLowerCase() || "";
 
-        );
+            const search =
+                searchTerm.toLowerCase();
+
+            return title.includes(search);
+
+        });
 
 
     // ==========================================
@@ -168,24 +346,62 @@ function Dashboard() {
 
                 <div className="dashboard-header">
 
-                    <h1>
-                        Latest AI News
-                    </h1>
-
-                    <p>
-                        Stay updated with technology,
-                        AI, startups and world news.
-                    </p>
-
-                    <p
+                    <div
                         style={{
-                            marginTop: "12px",
-                            fontWeight: "600",
-                            color: "#2563eb"
+                            display: "flex",
+                            justifyContent: "space-between",
+                            alignItems: "center",
+                            gap: "20px",
+                            flexWrap: "wrap"
                         }}
                     >
-                        ✨ Your Personalized Feed
-                    </p>
+
+                        <div>
+
+                            <h1>
+                                Latest AI News
+                            </h1>
+
+                            <p>
+                                Stay updated with technology,
+                                AI, startups and world news.
+                            </p>
+
+                            <p
+                                style={{
+                                    marginTop: "12px",
+                                    fontWeight: "600",
+                                    color: "#2563eb"
+                                }}
+                            >
+                                ✨ Your Personalized Feed
+                            </p>
+
+                        </div>
+
+
+                        {/* ==================================
+                            Refresh Button
+                        ================================== */}
+
+                        <button
+                            onClick={refreshNews}
+                            disabled={loading}
+                            style={{
+                                padding: "10px 18px",
+                                border: "1px solid #dbeafe",
+                                borderRadius: "8px",
+                                background: "#eff6ff",
+                                color: "#2563eb",
+                                cursor: "pointer",
+                                fontWeight: "600",
+                                fontSize: "14px"
+                            }}
+                        >
+                            🔄 Refresh
+                        </button>
+
+                    </div>
 
                 </div>
 
@@ -204,9 +420,13 @@ function Dashboard() {
                     Breaking News
                 ================================== */}
 
-                <BreakingNews
-                    article={filteredArticles[0]}
-                />
+                {filteredArticles.length > 0 && (
+
+                    <BreakingNews
+                        article={filteredArticles[0]}
+                    />
+
+                )}
 
 
                 {/* ==================================
@@ -216,11 +436,19 @@ function Dashboard() {
                 <div className="news-grid">
 
                     {filteredArticles.map(
-                        (article) => (
+                        article => (
 
                             <NewsCard
                                 key={article.id}
                                 article={article}
+                                isBookmarked={
+                                    bookmarkedIds.includes(
+                                        article.id
+                                    )
+                                }
+                                onBookmarkChange={
+                                    handleBookmarkChange
+                                }
                             />
 
                         )
@@ -244,12 +472,13 @@ function Dashboard() {
                     >
 
                         <h2>
-                            No news available
+                            🔍 No news available
                         </h2>
 
                         <p>
-                            Try enabling more categories
-                            in your preferences.
+                            Try changing your search or
+                            enabling more categories in
+                            your preferences.
                         </p>
 
                     </div>
@@ -261,6 +490,7 @@ function Dashboard() {
         </>
 
     );
+
 }
 
 

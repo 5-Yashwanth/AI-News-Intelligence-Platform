@@ -16,7 +16,7 @@ public class News {
     private Long id;
 
     @NotBlank(message = "Title cannot be empty")
-    @Column(nullable = false)
+    @Column(nullable = false, length = 500)
     private String title;
 
     @Column(length = 5000)
@@ -29,6 +29,7 @@ public class News {
     private String category;
 
     @NotBlank(message = "URL cannot be empty")
+    @Column(nullable = false, length = 1000, unique = true)
     private String url;
 
     @Column(length = 1000)

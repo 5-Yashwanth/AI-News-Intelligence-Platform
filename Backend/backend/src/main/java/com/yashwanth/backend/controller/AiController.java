@@ -7,7 +7,6 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping("/ai")
 @RequiredArgsConstructor
-@CrossOrigin("*")
 public class AiController {
 
     private final OllamaService ollamaService;

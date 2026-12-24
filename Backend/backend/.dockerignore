@@ -1,0 +1,6 @@
+target/
+.git/
+*.http
+.mvn/
+mvnw
+mvnw.cmd

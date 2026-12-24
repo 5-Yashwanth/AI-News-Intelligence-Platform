@@ -7,7 +7,10 @@ import com.yashwanth.backend.repository.NewsRepository;
 import com.yashwanth.backend.repository.ReadingHistoryRepository;
 import com.yashwanth.backend.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
+
 import org.springframework.stereotype.Service;
+
+import java.util.Optional;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -39,13 +42,51 @@ public class ReadingHistoryService {
 
         String email = authentication.getName();
 
+
         User user =
                 userRepository.findByEmail(email)
-                        .orElseThrow();
+                        .orElseThrow(() ->
+                                new RuntimeException("User not found")
+                        );
+
 
         News news =
                 newsRepository.findById(newsId)
-                        .orElseThrow();
+                        .orElseThrow(() ->
+                                new RuntimeException("News not found")
+                        );
+
+
+        // ==========================================
+        // Check if article was already read
+        // ==========================================
+
+        Optional<ReadingHistory> existingHistory =
+                readingHistoryRepository
+                        .findByUserAndNews(user, news);
+
+
+        if (existingHistory.isPresent()) {
+
+            // Article already exists in history.
+            // Update the viewed time.
+
+            ReadingHistory history =
+                    existingHistory.get();
+
+            history.setViewedAt(
+                    LocalDateTime.now()
+            );
+
+            readingHistoryRepository.save(history);
+
+            return;
+        }
+
+
+        // ==========================================
+        // Create new history record
+        // ==========================================
 
         ReadingHistory history =
                 new ReadingHistory();
@@ -75,11 +116,16 @@ public class ReadingHistoryService {
 
         String email = authentication.getName();
 
+
         User user =
                 userRepository.findByEmail(email)
-                        .orElseThrow();
+                        .orElseThrow(() ->
+                                new RuntimeException("User not found")
+                        );
+
 
         // Most recently viewed articles first
+
         return readingHistoryRepository
                 .findByUserOrderByViewedAtDesc(user);
     }

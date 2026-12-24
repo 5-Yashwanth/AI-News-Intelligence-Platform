@@ -21,153 +21,73 @@ public class NewsImportService {
 
 
     public void importNews() {
-
         var response = newsApiService.fetchNews();
+        if (response == null || response.getArticles() == null) {
+            return;
+        }
 
         var articles = (java.util.List<Article>) response.getArticles();
 
         for (Article article : articles) {
-
-            // ==========================================
-            // Prevent Duplicate Articles
-            // ==========================================
-
-            if (newsRepository.existsByUrl(article.getUrl())) {
-
-                System.out.println(
-                    "Skipping duplicate article: " + article.getTitle()
-                );
-
+            if (article == null || article.getUrl() == null || article.getUrl().isBlank()
+                    || article.getTitle() == null || article.getTitle().isBlank()) {
                 continue;
             }
 
-
-            News news = new News();
-
-            news.setTitle(article.getTitle());
-
-            news.setDescription(article.getDescription());
-
-            news.setSource(article.getSource().getName());
-
-            news.setUrl(article.getUrl());
-
-            news.setImageUrl(article.getUrlToImage());
-
-            news.setPublishedDate(
-                OffsetDateTime.parse(article.getPublishedAt())
-                    .toLocalDateTime()
-            );
-
-
-            // ==========================================
-            // Text Sent to Ollama
-            // ==========================================
-
-            String text =
-                article.getTitle() + "\n\n" +
-                (article.getDescription() != null
-                    ? article.getDescription()
-                    : "");
-
-
-            // ==========================================
-            // ONE AI REQUEST
-            // Summary + Sentiment + Keywords + Category
-            // ==========================================
-
-            try {
-
-                String aiResponse =
-                    ollamaService.analyzeArticle(text);
-
-
-                System.out.println(
-                    "AI Response for: " + article.getTitle()
-                );
-
-                System.out.println(aiResponse);
-
-
-                // ==========================================
-                // Extract Summary
-                // ==========================================
-
-                String summary =
-                    extractSection(
-                        aiResponse,
-                        "SUMMARY:",
-                        "SENTIMENT:"
-                    );
-
-                news.setSummary(summary);
-
-
-                // ==========================================
-                // Extract Sentiment
-                // ==========================================
-
-                String sentiment =
-                    extractSection(
-                        aiResponse,
-                        "SENTIMENT:",
-                        "KEYWORDS:"
-                    );
-
-                news.setSentiment(
-                    sentiment.trim()
-                );
-
-
-                // ==========================================
-                // Extract Keywords
-                // ==========================================
-
-                String keywords =
-                    extractSection(
-                        aiResponse,
-                        "KEYWORDS:",
-                        "CATEGORY:"
-                    );
-
-                news.setKeywords(
-                    keywords.trim()
-                );
-
-
-                // ==========================================
-                // Extract Category
-                // ==========================================
-
-                String category =
-                    extractSection(
-                        aiResponse,
-                        "CATEGORY:",
-                        null
-                    );
-
-
-                news.setCategory(
-                    normalizeCategory(category)
-                );
-
-
-            } catch (Exception e) {
-
-                System.out.println(
-                    "AI Analysis failed: " +
-                    e.getMessage()
-                );
-
+            if (newsRepository.existsByUrl(article.getUrl())) {
+                continue;
             }
 
+            News news = new News();
+            news.setTitle(article.getTitle());
+            news.setDescription(article.getDescription());
+            news.setSource(
+                article.getSource() != null && article.getSource().getName() != null
+                    ? article.getSource().getName()
+                    : "Unknown"
+            );
+            news.setUrl(article.getUrl());
+            news.setImageUrl(article.getUrlToImage());
+            try {
+                news.setPublishedDate(
+                    article.getPublishedAt() != null
+                        ? OffsetDateTime.parse(article.getPublishedAt()).toLocalDateTime()
+                        : java.time.LocalDateTime.now()
+                );
+            } catch (Exception e) {
+                news.setPublishedDate(java.time.LocalDateTime.now());
+            }
 
-            // ==========================================
-            // Save News
-            // ==========================================
+            String text = article.getTitle() + "\n\n" +
+                    (article.getDescription() != null ? article.getDescription() : "");
+
+            try {
+                String aiResponse = ollamaService.analyzeArticle(text);
+                String summary = extractSection(aiResponse, "SUMMARY:", "SENTIMENT:");
+                String sentiment = extractSection(aiResponse, "SENTIMENT:", "KEYWORDS:");
+                String keywords = extractSection(aiResponse, "KEYWORDS:", "CATEGORY:");
+                String category = extractSection(aiResponse, "CATEGORY:", null);
+
+                news.setSummary(summary.isBlank() ? fallbackSummary(article) : summary);
+                news.setSentiment(sentiment.isBlank() ? "Neutral" : sentiment.trim());
+                news.setKeywords(keywords.trim());
+                news.setCategory(normalizeCategory(category));
+            } catch (Exception e) {
+                System.out.println("AI Analysis failed: " + e.getMessage());
+                news.setSummary(fallbackSummary(article));
+                news.setSentiment("Neutral");
+                news.setKeywords("");
+                news.setCategory("Software");
+            }
 
             newsRepository.save(news);
         }
+    }
+
+    private String fallbackSummary(Article article) {
+        return article.getDescription() != null && !article.getDescription().isBlank()
+                ? article.getDescription()
+                : article.getTitle();
     }
 
 

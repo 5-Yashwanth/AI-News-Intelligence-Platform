@@ -1,7 +1,6 @@
 package com.yashwanth.backend.dto;
 
 import lombok.Data;
-
 import java.time.LocalDateTime;
 
 @Data
@@ -12,7 +11,7 @@ public class NewsResponse {
     private String title;
 
     private String description;
-    
+
     private String source;
 
     private String category;
@@ -28,5 +27,8 @@ public class NewsResponse {
     private LocalDateTime publishedDate;
 
     private String keywords;
+
+    // Recommendation explanation
+    private String recommendationReason;
 
 }
