@@ -1,99 +1,72 @@
 .bookmarks-page {
-    margin-left: 280px;
+    margin-left: 260px;
     padding: 30px;
     min-height: 100vh;
+    background: var(--background);
 }
-
 
 .bookmarks-header {
-    margin-top: 25px;
-    margin-bottom: 30px;
+    margin-bottom: 24px;
 }
-
 
 .bookmarks-header h1 {
     font-size: 32px;
-    margin-bottom: 8px;
+    color: var(--text);
+    margin-bottom: 6px;
 }
 
-
 .bookmarks-header p {
-    color: #6b7280;
+    color: var(--secondary);
     font-size: 16px;
 }
 
-
-.bookmarks-container {
-    width: 100%;
-}
-
-
 .bookmark-count {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
     margin-bottom: 20px;
-    font-size: 15px;
-    color: #6b7280;
+    padding: 8px 14px;
+    border-radius: 999px;
+    background: var(--primary-soft);
+    color: var(--primary);
+    font-size: 14px;
+    font-weight: 600;
 }
-
-
-.bookmark-count span {
-    font-weight: 700;
-    color: #2563eb;
-}
-
 
 .bookmarks-message {
     text-align: center;
-    padding: 80px 20px;
-    color: #6b7280;
+    padding: 60px 24px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    color: var(--secondary);
 }
-
 
 .bookmarks-message h2 {
+    color: var(--text);
     margin-bottom: 10px;
-    color: #374151;
 }
-
-
-.bookmarks-message p {
-    max-width: 450px;
-    margin: 0 auto;
-    line-height: 1.6;
-}
-
-
-.empty-bookmark-icon {
-    font-size: 55px;
-    margin-bottom: 15px;
-}
-
 
 .bookmarks-message.error h2 {
-    color: #dc2626;
+    color: var(--danger);
 }
 
+.empty-bookmark-icon {
+    font-size: 42px;
+    margin-bottom: 12px;
+}
 
 .retry-btn {
-    margin-top: 15px;
+    margin-top: 16px;
     padding: 10px 20px;
     border: none;
-    border-radius: 8px;
-    background: #2563eb;
-    color: white;
+    border-radius: 10px;
+    background: var(--primary);
+    color: #ffffff;
+    font-weight: 600;
     cursor: pointer;
-    font-size: 14px;
 }
-
 
 .retry-btn:hover {
-    opacity: 0.9;
-}
-
-
-@media (max-width: 900px) {
-
-    .bookmarks-page {
-        margin-left: 0;
-        padding: 20px;
-    }
-
+    background: var(--primary-hover);
 }

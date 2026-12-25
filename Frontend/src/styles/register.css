@@ -1,46 +1,44 @@
 .register-container {
-    height: 100vh;
+    min-height: 100vh;
     display: flex;
     justify-content: center;
     align-items: center;
+    padding: 24px;
+    background: var(--background);
+    position: relative;
 }
 
 .register-box {
-    width: 420px;
-    background: white;
-    padding: 35px;
-    border-radius: 10px;
-    box-shadow: 0 0 20px rgba(0,0,0,.1);
+    width: 100%;
+    max-width: 420px;
+    background: var(--card);
+    color: var(--text);
+    border: 1px solid var(--border);
+    padding: 36px 32px;
+    border-radius: 16px;
+    box-shadow: var(--shadow);
 }
 
 .register-box h1 {
     text-align: center;
-    margin-bottom: 25px;
+    font-size: 26px;
+    margin-bottom: 6px;
+    color: var(--text);
 }
 
 .register-box input {
     width: 100%;
-    padding: 12px;
-    margin: 12px 0;
-    border: 1px solid #ccc;
-    border-radius: 5px;
+    padding: 12px 14px;
+    margin-bottom: 16px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--background);
+    color: var(--text);
+    font-size: 15px;
+    outline: none;
+    transition: border-color 0.2s ease;
 }
 
-.register-box button {
-    width: 100%;
-    padding: 12px;
-    background: green;
-    color: white;
-    border: none;
-    border-radius: 5px;
-    cursor: pointer;
-}
-
-.register-box button:hover {
-    background: darkgreen;
-}
-
-.register-box p {
-    text-align: center;
-    margin-top: 20px;
+.register-box input:focus {
+    border-color: var(--primary);
 }

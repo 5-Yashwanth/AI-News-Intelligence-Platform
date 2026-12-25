@@ -1,83 +1,41 @@
 import "./newscard.css";
 import { FaRegBookmark, FaBookmark } from "react-icons/fa";
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import BookmarkService from "../../services/BookmarkService";
-import ReadingHistoryService from "../../services/ReadingHistoryService";
 import api from "../../services/api";
 
-
-function NewsCard({
-    article,
-    isBookmarked,
-    onBookmarkChange
-}) {
+function NewsCard({ article, isBookmarked, onBookmarkChange }) {
     const [showSummary, setShowSummary] = useState(false);
     const [feedback, setFeedback] = useState("");
-    const [bookmarked, setBookmarked] =
-        useState(isBookmarked);
+    const [notice, setNotice] = useState("");
+    const [bookmarked, setBookmarked] = useState(isBookmarked);
 
     useEffect(() => {
         setBookmarked(isBookmarked);
     }, [isBookmarked]);
 
+    const showNotice = (msg) => {
+        setNotice(msg);
+        setTimeout(() => setNotice(""), 2000);
+    };
+
     const toggleBookmark = async () => {
         try {
             if (bookmarked) {
-                await BookmarkService.removeBookmark(
-                    article.id
-                );
-
+                await BookmarkService.removeBookmark(article.id);
                 setBookmarked(false);
-
-                if (onBookmarkChange) {
-                    onBookmarkChange(
-                        article.id,
-                        false
-                    );
-                }
-
-                alert("Bookmark Removed!");
+                if (onBookmarkChange) onBookmarkChange(article.id, false);
+                showNotice("Removed from bookmarks");
             } else {
-                await BookmarkService.saveBookmark(
-                    article.id
-                );
-
+                await BookmarkService.saveBookmark(article.id);
                 setBookmarked(true);
-
-                if (onBookmarkChange) {
-                    onBookmarkChange(
-                        article.id,
-                        true
-                    );
-                }
-
-                alert("Bookmark Saved!");
+                if (onBookmarkChange) onBookmarkChange(article.id, true);
+                showNotice("Saved to bookmarks");
             }
         } catch (error) {
-            console.error(
-                "Bookmark operation failed:",
-                error
-            );
-
-            alert("Bookmark operation failed");
-        }
-    };
-
-    const handleReadArticle = async () => {
-        try {
-            await ReadingHistoryService.saveHistory(
-                article.id
-            );
-
-            console.log(
-                "Reading history saved:",
-                article.id
-            );
-        } catch (error) {
-            console.error(
-                "Failed to save reading history:",
-                error
-            );
+            console.error("Bookmark operation failed:", error);
+            showNotice("Bookmark update failed");
         }
     };
 
@@ -85,216 +43,151 @@ function NewsCard({
         try {
             await api.post(`/feedback/${article.id}?type=${type}`, {});
             setFeedback(type);
+            showNotice(
+                type === "LIKE"
+                    ? "Thanks for the feedback!"
+                    : "We'll show fewer like this"
+            );
         } catch (error) {
             console.error("Failed to save feedback:", error);
-            alert("Failed to save feedback");
+            showNotice("Failed to save feedback");
         }
     };
 
-    const result =
-        article.sentiment?.toLowerCase() || "";
+    const result = article.sentiment?.toLowerCase() || "";
+    const sentimentClass = result.includes("positive")
+        ? "positive"
+        : result.includes("negative")
+        ? "negative"
+        : "neutral";
+    const sentimentLabel = result.includes("positive")
+        ? "Positive"
+        : result.includes("negative")
+        ? "Negative"
+        : "Neutral";
 
-    const keywords = article.keywords
-        ? article.keywords
-            .split(",")
-            .map(keyword => keyword.trim())
-            .filter(
-                keyword =>
-                    keyword.length > 0
-            )
-        : [];
+    const formattedDate = article.publishedDate
+        ? new Date(article.publishedDate).toLocaleDateString("en-IN", {
+              day: "2-digit",
+              month: "short",
+          })
+        : "";
 
     return (
         <>
-            <div className="news-card">
+            <article className="news-card">
+                <div className="news-image-wrap">
+                    <img
+                        src={
+                            article.imageUrl ||
+                            "https://placehold.co/600x350/2563eb/ffffff?text=News"
+                        }
+                        alt={article.title}
+                        className="news-image"
+                    />
 
-                <button
-                    className={
-                        bookmarked
-                            ? "bookmark-btn bookmarked"
-                            : "bookmark-btn"
-                    }
-                    onClick={toggleBookmark}
-                    title={
-                        bookmarked
-                            ? "Remove Bookmark"
-                            : "Save Bookmark"
-                    }
-                >
-                    {bookmarked
-                        ? <FaBookmark />
-                        : <FaRegBookmark />
-                    }
-                </button>
-
-                <img
-                    src={
-                        article.imageUrl ||
-                        "https://placehold.co/600x350/2563eb/ffffff?text=Technology"
-                    }
-                    alt={article.title}
-                    className="news-image"
-                />
-
-                <div className="news-content">
-
-                    <div className="news-meta">
-
-                        <span className="category">
+                    {article.category && (
+                        <span className="card-category-badge">
                             {article.category}
                         </span>
+                    )}
 
-                        {article.recommendationReason && (
-                            <span className="personalized-badge">
-                                ✨ Personalized
-                            </span>
-                        )}
+                    <button
+                        className={
+                            bookmarked ? "bookmark-btn bookmarked" : "bookmark-btn"
+                        }
+                        onClick={toggleBookmark}
+                        title={bookmarked ? "Remove Bookmark" : "Save Bookmark"}
+                        aria-label={bookmarked ? "Remove Bookmark" : "Save Bookmark"}
+                    >
+                        {bookmarked ? <FaBookmark /> : <FaRegBookmark />}
+                    </button>
+                </div>
 
+                <div className="news-content">
+                    <h2 className="card-title">{article.title}</h2>
+
+                    <div className="card-meta-row">
+                        <span className="card-source-date">
+                            {article.source}
+                            {formattedDate && ` · ${formattedDate}`}
+                        </span>
+                        <span className={`sentiment-pill ${sentimentClass}`}>
+                            {sentimentLabel}
+                        </span>
                     </div>
 
                     {article.recommendationReason && (
-                        <div className="recommendation-reason">
+                        <p className="recommendation-note">
                             ✨ {article.recommendationReason}
-                        </div>
+                        </p>
                     )}
 
-                    <p
-                        className={
-                            result.includes("positive")
-                                ? "sentiment positive"
-                                : result.includes("negative")
-                                    ? "sentiment negative"
-                                    : "sentiment neutral"
-                        }
-                    >
-                        {result.includes("positive")
-                            ? "😊 Positive"
-                            : result.includes("negative")
-                                ? "😟 Negative"
-                                : "😐 Neutral"}
-                    </p>
+                    {notice && <div className="card-notice">{notice}</div>}
 
-                    <div className="keywords">
-                        {keywords.map(
-                            (word, index) => (
-                                <span
-                                    key={index}
-                                    className="keyword"
-                                >
-                                    {word}
-                                </span>
-                            )
-                        )}
+                    <div className="card-footer">
+                        <div className="feedback-icons">
+                            <button
+                                onClick={() => sendFeedback("LIKE")}
+                                className={
+                                    feedback === "LIKE"
+                                        ? "icon-feedback-btn active-like"
+                                        : "icon-feedback-btn"
+                                }
+                                title="Like"
+                                aria-label="Like article"
+                            >
+                                👍
+                            </button>
+                            <button
+                                onClick={() => sendFeedback("NOT_INTERESTED")}
+                                className={
+                                    feedback === "NOT_INTERESTED"
+                                        ? "icon-feedback-btn active-dislike"
+                                        : "icon-feedback-btn"
+                                }
+                                title="Not Interested"
+                                aria-label="Not interested"
+                            >
+                                👎
+                            </button>
+                        </div>
+
+                        <div className="card-actions">
+                            <button
+                                className="summary-btn-outline"
+                                onClick={() => setShowSummary(true)}
+                            >
+                                Summary
+                            </button>
+                            <Link to={`/news/${article.id}`} className="read-btn-sm">
+                                Read →
+                            </Link>
+                        </div>
                     </div>
-
-                    <h2>
-                        {article.title}
-                    </h2>
-
-                    <p className="source">
-                        {article.source}
-                    </p>
-
-                    <p className="date">
-                        {new Date(
-                            article.publishedDate
-                        ).toLocaleDateString()}
-                    </p>
-
-                    <div className="feedback-buttons">
-
-                        <button
-                            onClick={() =>
-                                sendFeedback("LIKE")
-                            }
-                            className={
-                                feedback === "LIKE"
-                                    ? "feedback-btn active-like"
-                                    : "feedback-btn"
-                            }
-                        >
-                            👍 Like
-                        </button>
-
-                        <button
-                            onClick={() =>
-                                sendFeedback(
-                                    "NOT_INTERESTED"
-                                )
-                            }
-                            className={
-                                feedback ===
-                                "NOT_INTERESTED"
-                                    ? "feedback-btn active-dislike"
-                                    : "feedback-btn"
-                            }
-                        >
-                            👎 Not Interested
-                        </button>
-
-                    </div>
-
-                    <div className="card-actions">
-
-                        <button
-                            className="summary-btn"
-                            onClick={() =>
-                                setShowSummary(true)
-                            }
-                        >
-                            🧠 AI Summary
-                        </button>
-
-                        <a
-                            href={article.url}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="read-more"
-                            onClick={handleReadArticle}
-                        >
-                            Read Article →
-                        </a>
-
-                    </div>
-
                 </div>
-            </div>
+            </article>
 
             {showSummary && (
                 <div
                     className="summary-modal"
-                    onClick={() =>
-                        setShowSummary(false)
-                    }
+                    onClick={() => setShowSummary(false)}
                 >
                     <div
                         className="summary-box"
-                        onClick={(event) =>
-                            event.stopPropagation()
-                        }
+                        onClick={(e) => e.stopPropagation()}
                     >
-
-                        <h2>
-                            🧠 AI Summary
-                        </h2>
-
+                        <h2>🧠 AI Summary</h2>
                         <p>
                             {article.summary ||
-                                "AI summary unavailable."}
+                                "No AI summary available for this article."}
                         </p>
-
-                        <button
-                            onClick={() =>
-                                setShowSummary(false)
-                            }
-                        >
+                        <button onClick={() => setShowSummary(false)}>
                             Close
                         </button>
-
                     </div>
                 </div>
             )}
-
         </>
     );
 }

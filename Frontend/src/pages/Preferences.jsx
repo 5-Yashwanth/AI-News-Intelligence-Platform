@@ -1,8 +1,19 @@
 import { useEffect, useState } from "react";
+import Sidebar from "../components/Sidebar/Sidebar";
+import Navbar from "../components/Navbar/Navbar";
 import PreferenceService from "../services/PreferenceService";
 import "../styles/Preferences.css";
-function Preferences() {
 
+const CATEGORY_OPTIONS = [
+    { name: "aiMl", label: "AI & ML", desc: "Models, LLMs, and breakthroughs" },
+    { name: "software", label: "Software", desc: "Dev tools, cloud, and engineering" },
+    { name: "indiaNews", label: "India News", desc: "Top national and tech updates" },
+    { name: "bigTech", label: "Big Tech & Startups", desc: "Funding, launches, and strategy" },
+    { name: "worldBusiness", label: "World & Business", desc: "Global markets and economy" },
+    { name: "sportsMovies", label: "Sports & Movies", desc: "Entertainment and scores" }
+];
+
+function Preferences() {
     const [preferences, setPreferences] = useState({
         aiMl: true,
         software: true,
@@ -13,7 +24,9 @@ function Preferences() {
     });
 
     const [loading, setLoading] = useState(true);
+    const [saving, setSaving] = useState(false);
     const [message, setMessage] = useState("");
+    const [isError, setIsError] = useState(false);
 
     useEffect(() => {
         loadPreferences();
@@ -21,135 +34,147 @@ function Preferences() {
 
     const loadPreferences = async () => {
         try {
+            setLoading(true);
             const data = await PreferenceService.getPreferences();
             setPreferences(data);
         } catch (error) {
             console.error("Failed to load preferences:", error);
+            setIsError(true);
+            setMessage("Failed to load preferences.");
         } finally {
             setLoading(false);
         }
     };
 
-    const handleChange = (event) => {
-        const { name, checked } = event.target;
-
-        setPreferences((previous) => ({
-            ...previous,
-            [name]: checked
+    const handleChange = (name) => {
+        setPreferences((prev) => ({
+            ...prev,
+            [name]: !prev[name]
         }));
+    };
+
+    const setAll = (value) => {
+        const updated = { ...preferences };
+        CATEGORY_OPTIONS.forEach(({ name }) => {
+            updated[name] = value;
+        });
+        setPreferences(updated);
     };
 
     const savePreferences = async () => {
         try {
+            setSaving(true);
+            setIsError(false);
             await PreferenceService.updatePreferences(preferences);
             setMessage("Preferences saved successfully!");
-
-            setTimeout(() => {
-                setMessage("");
-            }, 3000);
-
+            setTimeout(() => setMessage(""), 3000);
         } catch (error) {
             console.error("Failed to save preferences:", error);
+            setIsError(true);
             setMessage("Failed to save preferences.");
+        } finally {
+            setSaving(false);
         }
     };
 
-    if (loading) {
-        return <h2>Loading preferences...</h2>;
-    }
+    const selectedCount = CATEGORY_OPTIONS.filter(
+        ({ name }) => preferences[name] === true
+    ).length;
 
     return (
-        <div className="preferences-page">
+        <>
+            <Sidebar />
 
-            <h1>📰 News Preferences</h1>
+            <div className="preferences-page">
+                <Navbar />
 
-            <p>
-                Select the categories you want to see in your personalized news feed.
-            </p>
-            <p
-                style={{
-                    color: "#2563eb",
-                    fontWeight: "600",
-                    marginBottom: "20px"
-                }}
->
-                {
-                    Object.values(preferences).filter(
-                    (value) => value === true
-                    ).length
-                } of 6 categories selected
-            </p>
-            <div className="preferences-container">
+                <div className="preferences-header">
+                    <div>
+                        <h1>⚙️ News Preferences</h1>
+                        <p>Choose the categories you want in your personalized feed.</p>
+                    </div>
 
-                <label>
-                    <input
-                        type="checkbox"
-                        name="aiMl"
-                        checked={preferences.aiMl}
-                        onChange={handleChange}
-                    />
-                    AI & ML
-                </label>
+                    <div className="preferences-actions">
+                        <button
+                            type="button"
+                            className="pref-secondary-btn"
+                            onClick={() => setAll(true)}
+                        >
+                            Select All
+                        </button>
+                        <button
+                            type="button"
+                            className="pref-secondary-btn"
+                            onClick={() => setAll(false)}
+                        >
+                            Clear
+                        </button>
+                    </div>
+                </div>
 
-                <label>
-                    <input
-                        type="checkbox"
-                        name="software"
-                        checked={preferences.software}
-                        onChange={handleChange}
-                    />
-                    Software
-                </label>
+                <div className="pref-count-badge">
+                    {selectedCount} of {CATEGORY_OPTIONS.length} categories selected
+                </div>
 
-                <label>
-                    <input
-                        type="checkbox"
-                        name="indiaNews"
-                        checked={preferences.indiaNews}
-                        onChange={handleChange}
-                    />
-                    India News
-                </label>
+                {loading ? (
+                    <div className="pref-status">Loading preferences...</div>
+                ) : (
+                    <>
+                        <div className="preferences-container">
+                            {CATEGORY_OPTIONS.map(({ name, label, desc }) => {
+                                const checked = Boolean(preferences[name]);
+                                return (
+                                    <button
+                                        key={name}
+                                        type="button"
+                                        className={
+                                            checked ? "pref-card active" : "pref-card"
+                                        }
+                                        onClick={() => handleChange(name)}
+                                    >
+                                        <div className="pref-card-text">
+                                            <strong>{label}</strong>
+                                            <span>{desc}</span>
+                                        </div>
 
-                <label>
-                    <input
-                        type="checkbox"
-                        name="bigTech"
-                        checked={preferences.bigTech}
-                        onChange={handleChange}
-                    />
-                    Big Tech & Startups
-                </label>
+                                        <span
+                                            className={
+                                                checked
+                                                    ? "toggle-switch on"
+                                                    : "toggle-switch"
+                                            }
+                                        >
+                                            <span className="toggle-knob" />
+                                        </span>
+                                    </button>
+                                );
+                            })}
+                        </div>
 
-                <label>
-                    <input
-                        type="checkbox"
-                        name="worldBusiness"
-                        checked={preferences.worldBusiness}
-                        onChange={handleChange}
-                    />
-                    World & Business
-                </label>
+                        <div className="pref-save-row">
+                            <button
+                                type="button"
+                                className="pref-save-btn"
+                                onClick={savePreferences}
+                                disabled={saving}
+                            >
+                                {saving ? "Saving..." : "Save Preferences"}
+                            </button>
 
-                <label>
-                    <input
-                        type="checkbox"
-                        name="sportsMovies"
-                        checked={preferences.sportsMovies}
-                        onChange={handleChange}
-                    />
-                    Sports & Movies
-                </label>
-
+                            {message && (
+                                <span
+                                    className={
+                                        isError ? "pref-msg error" : "pref-msg success"
+                                    }
+                                >
+                                    {message}
+                                </span>
+                            )}
+                        </div>
+                    </>
+                )}
             </div>
-
-            <button onClick={savePreferences}>
-                Save Preferences
-            </button>
-
-            {message && <p>{message}</p>}
-
-        </div>
+        </>
     );
 }
 
