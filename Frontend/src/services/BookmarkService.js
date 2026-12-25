@@ -1,67 +1,11 @@
-import axios from "axios";
+import api from "./api";
 
-const API_URL = "http://localhost:8080/bookmarks";
-
-// ==========================================
-// Add Bookmark
-// ==========================================
-
-const saveBookmark = (newsId) => {
-
-    const token = localStorage.getItem("token");
-
-    return axios.post(
-        `${API_URL}/${newsId}`,
-        {},
-        {
-            headers: {
-                Authorization: `Bearer ${token}`
-            }
-        }
-    );
-};
-
-
-// ==========================================
-// Remove Bookmark
-// ==========================================
-
-const removeBookmark = (newsId) => {
-
-    const token = localStorage.getItem("token");
-
-    return axios.delete(
-        `${API_URL}/${newsId}`,
-        {
-            headers: {
-                Authorization: `Bearer ${token}`
-            }
-        }
-    );
-};
-
-
-// ==========================================
-// Get Bookmarks
-// ==========================================
-
-const getBookmarks = () => {
-
-    const token = localStorage.getItem("token");
-
-    return axios.get(
-        API_URL,
-        {
-            headers: {
-                Authorization: `Bearer ${token}`
-            }
-        }
-    );
-};
-
+const saveBookmark = (newsId) => api.post(`/bookmarks/${newsId}`, {});
+const removeBookmark = (newsId) => api.delete(`/bookmarks/${newsId}`);
+const getBookmarks = () => api.get("/bookmarks");
 
 export default {
     saveBookmark,
     removeBookmark,
-    getBookmarks
+    getBookmarks,
 };

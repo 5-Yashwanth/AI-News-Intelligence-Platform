@@ -1,14 +1,7 @@
-import axios from "axios";
+import api from "./api";
 
-const API_URL = "http://localhost:8080/auth";
-
-const register = (user) => {
-    return axios.post(`${API_URL}/register`, user);
-};
-
-const login = (credentials) => {
-    return axios.post(`${API_URL}/login`, credentials);
-};
+const register = (user) => api.post("/auth/register", user);
+const login = (credentials) => api.post("/auth/login", credentials);
 
 export default {
     register,

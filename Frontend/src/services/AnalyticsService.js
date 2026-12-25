@@ -1,15 +1,7 @@
-import axios from "axios";
+import api from "./api";
 
-const API_URL = "http://localhost:8080/analytics";
-
-const getAnalytics = () => {
-
-    return axios.get(API_URL);
-
-};
+const getAnalytics = () => api.get("/analytics");
 
 export default {
-
     getAnalytics,
-
 };

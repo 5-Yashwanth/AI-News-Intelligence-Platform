@@ -1,62 +1,23 @@
-import axios from "axios";
-
-const API = "http://localhost:8080/ai";
+import api from "./api";
 
 class AiService {
-
     summarize(article) {
-
-        return axios.post(
-
-            `${API}/summarize`,
-
-            article,
-
-            {
-                headers: {
-                    "Content-Type": "text/plain"
-                }
-            }
-
-        );
-
+        return api.post("/ai/summarize", article, {
+            headers: { "Content-Type": "text/plain" },
+        });
     }
-    sentiment(article){
 
-    return axios.post(
+    sentiment(article) {
+        return api.post("/ai/sentiment", article, {
+            headers: { "Content-Type": "text/plain" },
+        });
+    }
 
-        `${API}/sentiment`,
-
-        article,
-
-        {
-            headers:{
-                "Content-Type":"text/plain"
-            }
-        }
-
-    );
-}
-keywords(article){
-
-    return axios.post(
-
-        `${API}/keywords`,
-
-        article,
-
-        {
-
-            headers:{
-                "Content-Type":"text/plain"
-            }
-
-        }
-
-    );
-
-}
-
+    keywords(article) {
+        return api.post("/ai/keywords", article, {
+            headers: { "Content-Type": "text/plain" },
+        });
+    }
 }
 
 export default new AiService();

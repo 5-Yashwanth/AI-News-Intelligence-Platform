@@ -9,6 +9,7 @@ import Profile from "./pages/Profile";
 import History from "./pages/History";
 import Analytics from "./pages/Analytics";
 import Preferences from "./pages/Preferences";
+import ProtectedRoute from "./components/ProtectedRoute";
 
 function App() {
     return (
@@ -16,13 +17,13 @@ function App() {
             <Routes>
                 <Route path="/" element={<Login />} />
                 <Route path="/register" element={<Register />} />
-                <Route path="/dashboard" element={<Dashboard />} />
-                <Route path="/bookmarks" element={<Bookmarks />} />
-                <Route path="/news/:id" element={<ArticleDetails />} />
-                <Route path="/profile" element={<Profile />} />
-                <Route path="/history" element={<History />} />
-                <Route path="/analytics" element={<Analytics />} />
-                <Route path="/preferences" element={<Preferences />} />
+                <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
+                <Route path="/bookmarks" element={<ProtectedRoute><Bookmarks /></ProtectedRoute>} />
+                <Route path="/news/:id" element={<ProtectedRoute><ArticleDetails /></ProtectedRoute>} />
+                <Route path="/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
+                <Route path="/history" element={<ProtectedRoute><History /></ProtectedRoute>} />
+                <Route path="/analytics" element={<ProtectedRoute><Analytics /></ProtectedRoute>} />
+                <Route path="/preferences" element={<ProtectedRoute><Preferences /></ProtectedRoute>} />
             </Routes>
         </BrowserRouter>
     );

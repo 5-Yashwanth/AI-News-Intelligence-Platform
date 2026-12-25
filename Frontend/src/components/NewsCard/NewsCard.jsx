@@ -1,9 +1,10 @@
-import "./NewsCard.css";
+import "./newscard.css";
 import { FaRegBookmark, FaBookmark } from "react-icons/fa";
 import { useEffect, useState } from "react";
 import BookmarkService from "../../services/BookmarkService";
 import ReadingHistoryService from "../../services/ReadingHistoryService";
-import axios from "axios";
+import api from "../../services/api";
+
 
 function NewsCard({
     article,
@@ -82,27 +83,10 @@ function NewsCard({
 
     const sendFeedback = async (type) => {
         try {
-            const token =
-                localStorage.getItem("token");
-
-            await axios.post(
-                `http://localhost:8080/feedback/${article.id}?type=${type}`,
-                {},
-                {
-                    headers: {
-                        Authorization:
-                            `Bearer ${token}`
-                    }
-                }
-            );
-
+            await api.post(`/feedback/${article.id}?type=${type}`, {});
             setFeedback(type);
         } catch (error) {
-            console.error(
-                "Failed to save feedback:",
-                error
-            );
-
+            console.error("Failed to save feedback:", error);
             alert("Failed to save feedback");
         }
     };
